@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillVora</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    /* === КРУТЫЕ КНОПКИ (из предыдущей версии) === */
+    .btn {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 40%;
+      height: 300%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.4), transparent);
+      transform: skewX(-20deg);
+      opacity: 0;
+    }
+    .btn:hover::after {
+      animation: shine 0.8s ease forwards;
+    }
+    @keyframes shine { 100% { transform: translateX(300%); } }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #6366f1, #a5b4fc);
+      color: white;
+      box-shadow: 0 10px 20px -5px rgb(99 102 241 / 0.4);
+    }
+    .btn-primary:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 20px 25px -5px rgb(99 102 241 / 0.5); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .nav-btn {
+      border-radius: 9999px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .nav-btn.active {
+      background: linear-gradient(to right, #6366f1, #a5b4fc);
+      color: white;
+      box-shadow: 0 10px 15px -3px rgb(99 102 241 / 0.4);
+      transform: scale(1.05);
+    }
+    .nav-btn:hover:not(.active) {
+      background-color: #f1f5f9;
+      transform: translateX(6px);
+    }
+
+    .tool-chip {
+      border-radius: 9999px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.1);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tool-chip:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 15px 25px -5px rgb(99 102 241 / 0.25);
+    }
+    .tool-chip.active-mode {
+      background: linear-gradient(90deg, #6366f1, #818cf8) !important;
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 0 0 4px rgb(99 102 241 / 0.3);
+    }
+
+    .tool-btn {
+      border-radius: 16px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .tool-btn:hover { transform: scale(1.08); }
+    .tool-btn.active-tool {
+      background: #6366f1;
+      color: white;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgb(99 102 241 / 0.3);
+    }
+
+    .color-btn {
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.15);
+    }
+    .color-btn:hover {
+      transform: scale(1.15);
+      box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.3);
+    }
+
+    /* БЕСКОНЕЧНАЯ ДОСКА */
+    .board-stage {
+      background: #ffffff !important;
+      border: 3px solid #e2e8f0;
+      box-shadow: 25px 25px 50px -12px rgb(15 23 42 / 0.12);
+    }
+
+    .student-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .student-card:hover {
+      transform: translateY(-8px) scale(1.03);
+      box-shadow: 0 30px 40px -15px rgb(99 102 241 / 0.2);
+    }
+  </style>
+</head>
+<body class="bg-slate-50">
+
+  <div class="flex h-screen">
+    <!-- Боковая панель -->
+    <div class="w-72 bg-white border-r border-slate-200 flex flex-col shadow-2xl">
+      <div class="p-6 border-b flex items-center gap-3">
+        <div class="w-11 h-11 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-3xl flex items-center justify-center text-white text-3xl shadow-inner">
+          <i class="fas fa-chalkboard-teacher"></i>
+        </div>
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight text-slate-900">SkillVora</h1>
+          <p class="text-xs text-indigo-600 font-medium">Ваш помощник</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-2">
+        <button onclick="showSection('students')" class="nav-btn w-full text-left px-6 py-4 flex items-center gap-4 text-lg active">
+          <i class="fas fa-users text-xl"></i> Ученики
+        </button>
+        <button onclick="showSection('planner')" class="nav-btn w-full text-left px-6 py-4 flex items-center gap-4 text-lg">
+          <i class="fas fa-book text-xl"></i> Планировщик
+        </button>
+      </nav>
+    </div>
+
+    <!-- Основная область -->
+    <div class="flex-1 flex flex-col">
+      <div class="bg-white border-b px-8 py-6 flex justify-between items-center shadow-sm">
+        <h2 id="page-title" class="text-4xl font-semibold text-slate-900">Ученики</h2>
+        <button onclick="addStudent()" id="top-add-student-btn" class="btn btn-primary px-8 py-4 rounded-3xl flex items-center gap-3 font-semibold text-lg">
+          <i class="fas fa-plus"></i> Новый ученик
+        </button>
+      </div>
+
+      <!-- Секция Ученики -->
+      <div id="students-section" class="flex-1 p-8 overflow-auto">
+        <div class="max-w-3xl mb-8">
+          <div class="relative">
+            <input id="search-input" type="text" placeholder="Поиск учеников..." 
+                   class="w-full bg-white border border-slate-200 rounded-3xl px-6 py-5 pl-14 text-lg focus:border-indigo-500 focus:outline-none shadow-sm"
+                   onkeyup="filterStudents()">
+            <i class="fas fa-search absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 text-2xl"></i>
+          </div>
+        </div>
+        <div id="students-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+
+      <!-- Секция Планировщик -->
+      <div id="planner-section" class="flex-1 p-8 hidden overflow-auto">
+        <div class="max-w-5xl mx-auto">
+          <h3 class="text-4xl font-semibold mb-2">Планировщик уроков</h3>
+          <p class="text-slate-600 mb-10">Выберите ученика и нажмите кнопку</p>
+          <div id="planner-students-list" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+          <button onclick="generateLessonPlan()" id="generate-plan-btn"
+                  class="btn btn-primary mt-12 w-full py-7 text-2xl font-semibold rounded-3xl shadow-xl">
+            Сгенерировать план урока
+          </button>
+
+          <div id="lesson-result" class="mt-12 p-12 bg-white rounded-3xl shadow-xl min-h-[420px] text-slate-700 leading-relaxed whitespace-pre-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПОЛНОЭКРАННАЯ БЕСКОНЕЧНАЯ ДОСКА -->
+  <div id="board-screen" class="hidden fixed inset-0 z-[60] bg-slate-100 flex flex-col">
+    <div class="bg-white/95 backdrop-blur border-b px-6 py-5 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-4">
+        <button onclick="closeBoard()" class="btn w-12 h-12 rounded-3xl border hover:bg-slate-100 flex items-center justify-center text-2xl text-slate-600">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <div>
+          <div id="board-student-name" class="font-bold text-2xl text-slate-900"></div>
+          <div id="student-info" class="text-slate-500"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMoveMode()" id="move-mode-btn" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2">
+          <i class="fas fa-hand"></i> Двигать
+        </button>
+        <button onclick="setTool('draw')" id="tool-draw" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2 active-mode">
+          <i class="fas fa-pen-nib"></i> Рисовать
+        </button>
+        <button onclick="setTool('text')" id="tool-text" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2">
+          <i class="fas fa-font"></i> Текст
+        </button>
+        <button onclick="undo()" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2">
+          <i class="fas fa-rotate-left"></i>
+        </button>
+        <button onclick="clearCanvas()" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2 text-red-500">
+          <i class="fas fa-broom"></i>
+        </button>
+        <button onclick="triggerImageUpload()" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2">
+          <i class="fas fa-image"></i>
+        </button>
+        <input id="board-image-input" type="file" accept="image/*" class="hidden" onchange="handleBoardImageUpload(event)">
+        <button onclick="saveCanvas()" class="tool-chip px-7 py-3 border bg-white text-sm font-medium flex items-center gap-2 text-emerald-600">
+          <i class="fas fa-download"></i> Сохранить
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-4 p-6 overflow-hidden">
+      <!-- Панель инструментов -->
+      <aside class="bg-white rounded-3xl shadow-2xl border p-6 flex flex-col">
+        <div class="space-y-8 overflow-auto">
+          <!-- Ручки -->
+          <div>
+            <p class="text-xs uppercase text-slate-500 mb-4 font-medium">Ручки</p>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="setPenPreset('pen')" id="pen-pen" class="tool-btn py-4 rounded-2xl border text-sm active-tool">Ручка</button>
+              <button onclick="setPenPreset('marker')" id="pen-marker" class="tool-btn py-4 rounded-2xl border text-sm">Маркер</button>
+              <button onclick="setPenPreset('pencil')" id="pen-pencil" class="tool-btn py-4 rounded-2xl border text-sm">Карандаш</button>
+              <button onclick="setPenPreset('highlighter')" id="pen-highlighter" class="tool-btn py-4 rounded-2xl border text-sm">Выделитель</button>
+            </div>
+          </div>
+
+          <!-- Толщина -->
+          <div>
+            <p class="text-xs uppercase text-slate-500 mb-4 font-medium">Толщина</p>
+            <div class="flex gap-2">
+              <button onclick="setBrush(4)" id="brush-4" class="tool-btn flex-1 py-4 rounded-2xl border text-sm">Тонкая</button>
+              <button onclick="setBrush(8)" id="brush-8" class="tool-btn flex-1 py-4 rounded-2xl border text-sm active-tool">Средняя</button>
+              <button onclick="setBrush(16)" id="brush-16" class="tool-btn flex-1 py-4 rounded-2xl border text-sm">Толстая</button>
+            </div>
+          </div>
+
+          <!-- Цвета -->
+          <div>
+            <p class="text-xs uppercase text-slate-500 mb-4 font-medium">Цвет</p>
+            <div class="grid grid-cols-6 gap-3">
+              <button onclick="setColor('#111827')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#111827"></button>
+              <button onclick="setColor('#ef4444')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#ef4444"></button>
+              <button onclick="setColor('#3b82f6')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#3b82f6"></button>
+              <button onclick="setColor('#10b981')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#10b981"></button>
+              <button onclick="setColor('#eab308')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#eab308"></button>
+              <button onclick="setColor('#8b5cf6')" class="color-btn w-9 h-9 rounded-2xl border-2 border-slate-300" style="background:#8b5cf6"></button>
+            </div>
+          </div>
+
+          <!-- НОВЫЙ ПОЛЗУНОК ЗУМА -->
+          <div>
+            <p class="text-xs uppercase text-slate-500 mb-3 font-medium flex justify-between">
+              <span>Масштаб</span>
+              <span id="zoom-label" class="font-semibold">100%</span>
+            </p>
+            <input type="range" id="zoom-slider" min="25" max="400" value="100" step="5"
+                   class="w-full accent-indigo-600" oninput="setZoomFromSlider(this.value)">
+          </div>
+
+          <div class="text-sm text-slate-500 bg-slate-50 rounded-2xl p-4 border">
+            <strong>Бесконечная доска</strong><br>
+            • Перетаскивайте в режиме «Двигать»<br>
+            • Колесо мыши — зум<br>
+            • Ползунок ниже — точный масштаб
+          </div>
+        </div>
+      </aside>
+
+      <!-- БЕСКОНЕЧНАЯ ДОСКА -->
+      <main class="relative overflow-hidden rounded-3xl">
+        <div id="board-workspace" class="absolute inset-0 rounded-3xl border border-slate-200 board-stage overflow-auto">
+          <div id="board-transform" class="absolute left-0 top-0 will-change-transform origin-top-left" style="transform: translate(0px, 0px) scale(1);">
+            <canvas id="drawing-canvas" width="5000" height="3200" class="block bg-white"></canvas>
+            <img id="board-image" draggable="false" class="hidden absolute z-10 select-none shadow-2xl rounded-2xl" alt="">
+          </div>
+          <div id="text-editor-overlay" class="hidden absolute z-20 bg-white rounded-2xl shadow-lg border border-indigo-200 px-4 py-3 min-w-[260px]">
+            <input id="text-editor-input" type="text" class="w-full outline-none text-lg bg-transparent" placeholder="Введите текст и Enter">
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Плавающая кнопка ИИ -->
+  <button onclick="toggleAIChat()" class="btn btn-primary fixed bottom-10 right-10 w-20 h-20 text-4xl rounded-3xl shadow-2xl hover:scale-110 flex items-center justify-center z-50">
+    <i class="fas fa-robot"></i>
+  </button>
+
+  <!-- Чат с ИИ -->
+  <div id="ai-chat-modal" class="hidden fixed bottom-28 right-8 w-96 bg-white rounded-3xl shadow-2xl border border-slate-100 z-50 overflow-hidden">
+    <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-5 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <i class="fas fa-robot text-2xl"></i>
+        <span class="font-semibold text-lg">SkillVora AI</span>
+      </div>
+      <button onclick="toggleAIChat()" class="text-3xl leading-none hover:text-slate-200">×</button>
+    </div>
+    <div id="ai-chat-messages" class="h-96 p-5 overflow-auto bg-slate-50"></div>
+    <div class="p-5 border-t">
+      <div class="flex gap-2">
+        <input id="ai-chat-input" type="text" placeholder="Напишите сообщение..." 
+               class="flex-1 border border-slate-300 rounded-3xl px-6 py-4 focus:outline-none focus:border-indigo-500"
+               onkeypress="if(event.key==='Enter') sendAIChatMessage()">
+        <button onclick="sendAIChatMessage()" class="btn btn-primary px-7 rounded-3xl">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления ученика (обновлённое) -->
+  <div id="add-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl p-8 w-[520px]">
+      <h3 class="text-2xl font-semibold mb-6">Новый ученик</h3>
+      <div class="space-y-6">
+        <input id="new-name" placeholder="Имя и фамилия" class="w-full border border-slate-200 rounded-3xl px-6 py-4 text-lg">
+
+        <!-- Предмет (с новыми языками) -->
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-2">Предмет</label>
+          <select id="new-subject" class="w-full border border-slate-200 rounded-3xl px-6 py-4" onchange="updateLevelOptions()">
+            <option value="Математика">Математика</option>
+            <option value="Физика">Физика</option>
+            <option value="Химия">Химия</option>
+            <option value="Биология">Биология</option>
+            <option value="Английский язык">Английский язык</option>
+            <option value="Русский язык">Русский язык</option>
+            <option value="Немецкий язык">Немецкий язык</option>
+            <option value="Французский язык">Французский язык</option>
+            <option value="Польский язык">Польский язык</option>
+            <option value="Грузинский язык">Грузинский язык</option>
+            <option value="Турецкий язык">Турецкий язык</option>
+          </select>
+        </div>
+
+        <!-- Уровень (динамически A1–C2 или старые уровни) -->
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-2">Уровень</label>
+          <select id="new-level" class="w-full border border-slate-200 rounded-3xl px-6 py-4"></select>
+        </div>
+
+        <!-- Класс / Категория -->
+        <div>
+          <label class="block text-sm font-medium text-slate-600 mb-2">Класс / Категория</label>
+          <select id="new-class" class="w-full border border-slate-200 rounded-3xl px-6 py-4">
+            <option value="1-4 класс">1–4 класс</option>
+            <option value="5-9 класс">5–9 класс</option>
+            <option value="10-11 класс">10–11 класс</option>
+            <option value="Не школьник" selected>Не школьник</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-4 mt-10">
+        <button onclick="cancelAdd()" class="flex-1 py-4 border border-slate-300 rounded-3xl font-medium btn">Отмена</button>
+        <button onclick="saveNewStudent()" class="flex-1 py-4 btn btn-primary rounded-3xl font-medium">Добавить ученика</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEEPSEEK_API_KEY = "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";
+    const MODEL = "deepseek/deepseek-r1";
+
+    let students = [];
+    let selectedPlannerStudent = null;
+    let currentStudent = null;
+
+    let canvas, ctx, isDrawing = false;
+    let currentColor = '#111827';
+    let currentSize = 8;
+    let currentTool = 'draw';
+    let currentPenPreset = 'pen';
+    let history = [];
+    let boardImage = null;
+
+    let boardState = {
+      scale: 1,
+      translateX: 0,
+      translateY: 0,
+      isPanning: false,
+      panStartX: 0,
+      panStartY: 0,
+      panOriginX: 0,
+      panOriginY: 0,
+      editingText: false,
+      textX: 0,
+      textY: 0
+    };
+
+    let imageDragState = { active: false, offsetX: 0, offsetY: 0 };
+
+    // ====================== ОБНОВЛЁННЫЕ ФУНКЦИИ ======================
+    function showSection(section) {
+      document.getElementById('students-section').classList.add('hidden');
+      document.getElementById('planner-section').classList.add('hidden');
+      document.getElementById(section + '-section').classList.remove('hidden');
+      document.getElementById('page-title').textContent = section === 'students' ? 'Ученики' : 'Планировщик уроков';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (section === 'students') document.querySelectorAll('.nav-btn')[0].classList.add('active');
+      if (section === 'planner') {
+        document.querySelectorAll('.nav-btn')[1].classList.add('active');
+        renderPlannerStudents();
+      }
+    }
+
+    function updateLevelOptions() {
+      const subject = document.getElementById('new-subject').value;
+      const levelSelect = document.getElementById('new-level');
+      levelSelect.innerHTML = '';
+
+      const isLanguage = subject.includes('язык');
+
+      if (isLanguage) {
+        // CEFR уровни
+        const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+        levels.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l;
+          opt.textContent = l;
+          levelSelect.appendChild(opt);
+        });
+      } else {
+        // Обычные уровни для остальных предметов
+        const levels = ['Новичок', 'Разбирается', 'Профи'];
+        levels.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l;
+          opt.textContent = l;
+          levelSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function addStudent() {
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-subject').selectedIndex = 0;
+      updateLevelOptions(); // сразу обновляем уровни
+      document.getElementById('new-class').value = 'Не школьник';
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function cancelAdd() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function saveNewStudent() {
+      const name = document.getElementById('new-name').value.trim();
+      if (!name) return alert("Введите имя ученика");
+
+      const subject = document.getElementById('new-subject').value;
+      const level = document.getElementById('new-level').value;
+      const studentClass = document.getElementById('new-class').value;
+
+      students.push({ name, subject, level, studentClass });
+      renderStudents();
+      renderPlannerStudents();
+      cancelAdd();
+    }
+
+    function deleteStudent(i) {
+      if (confirm(`Удалить ${students[i].name}?`)) {
+        students.splice(i, 1);
+        renderStudents();
+        renderPlannerStudents();
+      }
+    }
+
+    function createStudentCard(student, i) {
+      const card = document.createElement('div');
+      card.className = 'student-card bg-white rounded-3xl shadow p-6 cursor-pointer relative';
+      card.innerHTML = `
+        <button onclick="deleteStudent(${i});event.stopImmediatePropagation()" class="absolute top-5 right-5 text-red-400 hover:text-red-600">
+          <i class="fas fa-trash"></i>
+        </button>
+        <h4 class="text-2xl font-semibold">${student.name}</h4>
+        <p class="text-slate-500 mt-3">${student.subject}</p>
+        <p class="text-xs text-slate-400 mt-1">${student.level} • ${student.studentClass}</p>
+      `;
+      card.onclick = () => openBoard(i);
+      return card;
+    }
+
+    function renderStudents(filtered = null) {
+      const container = document.getElementById('students-list');
+      container.innerHTML = '';
+      (filtered || students).forEach((s, i) => {
+        const idx = students.indexOf(s);
+        container.appendChild(createStudentCard(s, idx));
+      });
+    }
+
+    function filterStudents() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const filtered = q ? students.filter(s => 
+        s.name.toLowerCase().includes(q) || s.subject.toLowerCase().includes(q)
+      ) : students;
+      renderStudents(filtered);
+    }
+
+    function renderPlannerStudents() {
+      const container = document.getElementById('planner-students-list');
+      container.innerHTML = students.map((s, i) => `
+        <div onclick="selectedPlannerStudent=${i};renderPlannerStudents()" 
+             class="student-card bg-white rounded-3xl shadow p-6 cursor-pointer border-2 ${selectedPlannerStudent === i ? 'border-indigo-600' : 'border-transparent'}">
+          <h4 class="font-semibold text-xl">${s.name}</h4>
+          <p class="text-slate-500 mt-2">${s.subject} • ${s.level} • ${s.studentClass}</p>
+        </div>
+      `).join('');
+    }
+
+    async function generateLessonPlan() {
+      if (selectedPlannerStudent === null) return alert("Выберите ученика");
+      const student = students[selectedPlannerStudent];
+      const btn = document.getElementById('generate-plan-btn');
+      const result = document.getElementById('lesson-result');
+      btn.disabled = true;
+      btn.innerHTML = `SkillVora AI думает <i class="fas fa-spinner fa-spin ml-2"></i>`;
+      const prompt = `Создай подробный план урока для ${student.name}. Предмет: ${student.subject}. Уровень: ${student.level}. Класс: ${student.studentClass}.`;
+      try {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${DEEPSEEK_API_KEY}` },
+          body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: prompt }], temperature: 0.7 })
+        });
+        const data = await res.json();
+        result.innerHTML = `<strong class="text-xl">План для ${student.name}</strong><br><br>${data.choices[0].message.content.replace(/\n/g, '<br>')}`;
+      } catch (e) {
+        result.innerHTML = "Ошибка подключения к ИИ";
+      }
+      btn.disabled = false;
+      btn.textContent = "Сгенерировать план урока";
+    }
+
+    // ====================== БЕСКОНЕЧНАЯ ДОСКА ======================
+    function openBoard(i) {
+      currentStudent = students[i];
+      document.getElementById('board-student-name').textContent = currentStudent.name;
+      document.getElementById('student-info').textContent = `${currentStudent.subject} • ${currentStudent.level} • ${currentStudent.studentClass}`;
+      document.getElementById('board-screen').classList.remove('hidden');
+      if (!canvas) initCanvas();
+      resetBoardView();
+      clearCanvas();
+      setTool('draw');
+    }
+
+    function closeBoard() {
+      document.getElementById('board-screen').classList.add('hidden');
+      closeTextEditor();
+    }
+
+    function initCanvas() {
+      canvas = document.getElementById('drawing-canvas');
+      ctx = canvas.getContext('2d');
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = currentColor;
+      ctx.lineWidth = currentSize;
+
+      const workspace = document.getElementById('board-workspace');
+      workspace.addEventListener('wheel', handleWheel, { passive: false });
+
+      canvas.addEventListener('mousedown', boardMouseDown);
+      canvas.addEventListener('mousemove', boardMouseMove);
+      canvas.addEventListener('mouseup', boardMouseUp);
+      canvas.addEventListener('mouseleave', boardMouseUp);
+
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); boardMouseDown(e.touches[0]); }, { passive: false });
+      canvas.addEventListener('touchmove', e => { e.preventDefault(); boardMouseMove(e.touches[0]); }, { passive: false });
+      canvas.addEventListener('touchend', boardMouseUp);
+
+      const textInput = document.getElementById('text-editor-input');
+      textInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const val = textInput.value.trim();
+          if (val) {
+            saveToHistory();
+            ctx.save();
+            ctx.fillStyle = currentColor;
+            ctx.font = `${Math.max(18, currentSize * 4)}px Inter, sans-serif`;
+            ctx.textBaseline = 'top';
+            wrapAndDrawText(ctx, val, boardState.textX, boardState.textY, 700);
+            ctx.restore();
+          }
+          closeTextEditor();
+        }
+        if (e.key === 'Escape') closeTextEditor();
+      });
+
+      document.getElementById('board-workspace').addEventListener('click', e => {
+        if (currentTool === 'text' && !boardState.editingText) {
+          const pos = getCanvasPoint(e.clientX, e.clientY);
+          openTextEditor(pos.x, pos.y);
+        }
+      });
+
+      fitBoardToScreen();
+    }
+
+    function handleWheel(e) {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      zoomAt(delta, e.offsetX, e.offsetY);
+    }
+
+    function resetBoardView() {
+      boardState.scale = 1;
+      boardState.translateX = 400;   // немного отступа от края
+      boardState.translateY = 200;
+      applyBoardTransform();
+      updateZoomLabel();
+    }
+
+    function fitBoardToScreen() {
+      resetBoardView();
+    }
+
+    function applyBoardTransform() {
+      document.getElementById('board-transform').style.transform = `translate(${boardState.translateX}px, ${boardState.translateY}px) scale(${boardState.scale})`;
+    }
+
+    function updateZoomLabel() {
+      document.getElementById('zoom-label').textContent = `${Math.round(boardState.scale * 100)}%`;
+      // синхронизируем ползунок
+      const slider = document.getElementById('zoom-slider');
+      if (slider) slider.value = Math.round(boardState.scale * 100);
+    }
+
+    function zoomAt(delta, cx = null, cy = null) {
+      const oldScale = boardState.scale;
+      let newScale = Math.min(4, Math.max(0.25, oldScale + delta));
+      if (cx !== null && cy !== null) {
+        const rect = document.getElementById('board-workspace').getBoundingClientRect();
+        const px = cx - rect.left;
+        const py = cy - rect.top;
+        const wx = (px - boardState.translateX) / oldScale;
+        const wy = (py - boardState.translateY) / oldScale;
+        boardState.scale = newScale;
+        boardState.translateX = px - wx * newScale;
+        boardState.translateY = py - wy * newScale;
+      } else {
+        boardState.scale = newScale;
+      }
+      applyBoardTransform();
+      updateZoomLabel();
+    }
+
+    // Новый ползунок
+    function setZoomFromSlider(val) {
+      const newScale = parseFloat(val) / 100;
+      const oldScale = boardState.scale;
+      const workspace = document.getElementById('board-workspace');
+      const rect = workspace.getBoundingClientRect();
+      // зумим по центру
+      const px = rect.width / 2;
+      const py = rect.height / 2;
+      const wx = (px - boardState.translateX) / oldScale;
+      const wy = (py - boardState.translateY) / oldScale;
+      boardState.scale = newScale;
+      boardState.translateX = px - wx * newScale;
+      boardState.translateY = py - wy * newScale;
+      applyBoardTransform();
+      updateZoomLabel();
+    }
+
+    function zoomIn() { zoomAt(0.15); }
+    function zoomOut() { zoomAt(-0.15); }
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.getElementById('tool-draw').classList.toggle('active-mode', tool === 'draw');
+      document.getElementById('tool-text').classList.toggle('active-mode', tool === 'text');
+      document.getElementById('move-mode-btn').classList.toggle('active-mode', tool === 'move');
+      if (tool !== 'text') closeTextEditor();
+    }
+
+    function toggleMoveMode() {
+      setTool(currentTool === 'move' ? 'draw' : 'move');
+    }
+
+    function setPenPreset(preset) {
+      currentPenPreset = preset;
+      document.querySelectorAll('[id^="pen-"]').forEach(b => b.classList.remove('active-tool'));
+      document.getElementById(`pen-${preset}`).classList.add('active-tool');
+      const map = { pen: {s:5,c:'#111827'}, marker:{s:14,c:'#1e40af'}, pencil:{s:3,c:'#374151'}, highlighter:{s:20,c:'#f59e0b'} };
+      currentSize = map[preset].s;
+      currentColor = map[preset].c;
+    }
+
+    function setBrush(size) {
+      currentSize = size;
+      document.querySelectorAll('[id^="brush-"]').forEach(b => b.classList.remove('active-tool'));
+      document.getElementById(`brush-${size}`).classList.add('active-tool');
+    }
+
+    function setColor(c) { currentColor = c; }
+
+    function boardMouseDown(e) {
+      if (currentTool === 'move') {
+        boardState.isPanning = true;
+        boardState.panStartX = e.clientX;
+        boardState.panStartY = e.clientY;
+        boardState.panOriginX = boardState.translateX;
+        boardState.panOriginY = boardState.translateY;
+        return;
+      }
+      if (currentTool !== 'draw') return;
+      isDrawing = true;
+      saveToHistory();
+      const c = getCoordinates(e);
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+    }
+
+    function boardMouseMove(e) {
+      if (currentTool === 'move' && boardState.isPanning) {
+        boardState.translateX = boardState.panOriginX + (e.clientX - boardState.panStartX);
+        boardState.translateY = boardState.panOriginY + (e.clientY - boardState.panStartY);
+        applyBoardTransform();
+        return;
+      }
+      if (!isDrawing || currentTool !== 'draw') return;
+      const c = getCoordinates(e);
+      ctx.strokeStyle = currentColor;
+      ctx.lineWidth = currentSize;
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+    }
+
+    function boardMouseUp() {
+      isDrawing = false;
+      boardState.isPanning = false;
+    }
+
+    function getCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function getCanvasPoint(clientX, clientY) {
+      const rect = document.getElementById('board-workspace').getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - boardState.translateX) / boardState.scale,
+        y: (clientY - rect.top - boardState.translateY) / boardState.scale
+      };
+    }
+
+    function openTextEditor(x, y) {
+      const overlay = document.getElementById('text-editor-overlay');
+      const input = document.getElementById('text-editor-input');
+      boardState.textX = x;
+      boardState.textY = y;
+      overlay.style.left = `${boardState.translateX + x * boardState.scale}px`;
+      overlay.style.top = `${boardState.translateY + y * boardState.scale}px`;
+      overlay.classList.remove('hidden');
+      boardState.editingText = true;
+      input.value = '';
+      input.focus();
+    }
+
+    function closeTextEditor() {
+      document.getElementById('text-editor-overlay').classList.add('hidden');
+      boardState.editingText = false;
+    }
+
+    function wrapAndDrawText(ctx, text, x, y, maxW) {
+      const words = text.split(' ');
+      let line = '', lineY = y;
+      const lineH = Math.max(28, currentSize * 5);
+      for (let word of words) {
+        const test = line + word + ' ';
+        if (ctx.measureText(test).width > maxW && line.length) {
+          ctx.fillText(line.trim(), x, lineY);
+          line = word + ' ';
+          lineY += lineH;
+        } else line = test;
+      }
+      ctx.fillText(line.trim(), x, lineY);
+    }
+
+    function saveToHistory() {
+      if (history.length > 40) history.shift();
+      history.push(canvas.toDataURL());
+    }
+
+    function undo() {
+      if (!history.length) return;
+      const img = new Image();
+      img.src = history.pop();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+    }
+
+    function clearCanvas() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      history = [];
+      boardImage = null;
+      document.getElementById('board-image').classList.add('hidden');
+    }
+
+    function triggerImageUpload() { document.getElementById('board-image-input').click(); }
+
+    function handleBoardImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(1200 / img.width, 800 / img.height, 1);
+          boardImage = {
+            src: ev.target.result,
+            x: (canvas.width - img.width * ratio) / 2,
+            y: (canvas.height - img.height * ratio) / 2,
+            width: img.width * ratio,
+            height: img.height * ratio
+          };
+          renderBoardImage();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderBoardImage() {
+      const el = document.getElementById('board-image');
+      if (!boardImage) return el.classList.add('hidden');
+      el.src = boardImage.src;
+      el.style.left = `${boardImage.x}px`;
+      el.style.top = `${boardImage.y}px`;
+      el.style.width = `${boardImage.width}px`;
+      el.style.height = `${boardImage.height}px`;
+      el.classList.remove('hidden');
+    }
+
+    async function saveCanvas() {
+      if (!canvas) return;
+      const exp = document.createElement('canvas');
+      exp.width = canvas.width; exp.height = canvas.height;
+      const ectx = exp.getContext('2d');
+      ectx.fillStyle = '#fff';
+      ectx.fillRect(0, 0, exp.width, exp.height);
+      ectx.drawImage(canvas, 0, 0);
+      if (boardImage) {
+        const img = await loadImage(boardImage.src);
+        ectx.drawImage(img, boardImage.x, boardImage.y, boardImage.width, boardImage.height);
+      }
+      const link = document.createElement('a');
+      link.download = `${currentStudent ? currentStudent.name : 'бесконечная_доска'}.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    }
+
+    function loadImage(src) {
+      return new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = src;
+      });
+    }
+
+    // ====================== ИИ ЧАТ ======================
+    function toggleAIChat() {
+      document.getElementById('ai-chat-modal').classList.toggle('hidden');
+    }
+
+    async function sendAIChatMessage() {
+      const input = document.getElementById('ai-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      addChatMessage('user', text);
+      input.value = '';
+      const loading = addChatMessage('assistant', 'Думаю...', true);
+      try {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${DEEPSEEK_API_KEY}` },
+          body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content: text }] })
+        });
+        const data = await res.json();
+        removeLoading(loading);
+        addChatMessage('assistant', data.choices[0].message.content);
+      } catch (e) {
+        removeLoading(loading);
+        addChatMessage('assistant', 'Ошибка соединения');
+      }
+    }
+
+    function addChatMessage(role, content, loading = false) {
+      const container = document.getElementById('ai-chat-messages');
+      const div = document.createElement('div');
+      div.className = `mb-4 ${role === 'user' ? 'text-right' : ''}`;
+      div.innerHTML = `<div class="inline-block max-w-[85%] px-5 py-3 rounded-3xl ${role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border'}">${content}</div>`;
+      if (loading) div.id = 'loading-msg';
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return div;
+    }
+
+    function removeLoading(el) { if (el) el.remove(); }
+
+    // ====================== ЗАПУСК ======================
+    window.onload = () => {
+      students = [];
+      renderStudents();
+      showSection('students');
+      console.log('%c✅ Полный обновлённый код загружен! Бесконечная доска + ползунок + новые предметы и уровни A1–C2', 'color:#6366f1;font-weight:bold;font-size:16px');
+    };
+  </script>
+</body>
+</html>
